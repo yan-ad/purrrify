@@ -3,10 +3,10 @@
     <h2>Purrrify Playground</h2>
 
     <h3>Default sanitization:</h3>
-    <div v-sanitize-html="dirtyHtml" />
+    <div v-purrrify="dirtyHtml" />
 
     <h3>Headings-only profile:</h3>
-    <div v-sanitize-html:headingsOnly="dirtyHtml" />
+    <div v-purrrify:headingsOnly="dirtyHtml" />
   </div>
 </template>
 

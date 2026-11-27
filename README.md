@@ -5,18 +5,18 @@
 [![License][license-src]][license-href]
 [![Nuxt][nuxt-src]][nuxt-href]
 
-A Nuxt module that integrates [sanitize-html](https://github.com/apostrophecms/sanitize-html) for sanitizing HTML content. Protects your application from XSS attacks by sanitizing any potentially dangerous HTML inputs.
-
-> Inspired by [`@radya/nuxt-dompurify`](https://github.com/radyakaze/nuxt-dompurify) by [Pringgo Radianto (Radya)](https://github.com/radyakaze). This project is a complete rewrite using a different sanitization engine (`sanitize-html` instead of `DOMPurify`) with native SSR support and typed directives.
+An independently built Nuxt module for sanitizing HTML with a configurable allowlist, powered by the [parse5](https://parse5.js.org/) HTML5 parser. The same sanitizer runs on the server and in the browser.
 
 - [✨ &nbsp;Release Notes](/CHANGELOG.md)
 
 ## Features
 
-- 🛡️ &nbsp;Sanitize HTML content using [sanitize-html](https://github.com/apostrophecms/sanitize-html)
-- 🎯 &nbsp;`v-sanitize-html` directive for templates with full TypeScript support
+- 🛡️ &nbsp;Sanitize HTML content with a configurable allowlist and a fixed safety cap
+- 🎯 &nbsp;`v-purrrify` directive for templates with full TypeScript support
 - 📦 &nbsp;Support for multiple sanitization profiles
-- 🖥️ &nbsp;Native SSR support — no `jsdom` or browser APIs required
+- 🖥️ &nbsp;SSR support without a browser DOM
+- ⚡ &nbsp;ESM-only modules — no CJS support
+- 🔧 &nbsp;Opt-in uppercase configuration aliases alongside camelCase options
 
 ## Quick Setup
 
@@ -42,11 +42,11 @@ export default defineNuxtConfig({
 
 ## Usage
 
-Use the `v-sanitize-html` directive to sanitize HTML content in your templates:
+Use the `v-purrrify` directive to sanitize HTML content in your templates:
 
 ```vue
 <template>
-  <div v-sanitize-html="dirtyHtml" />
+  <div v-purrrify="dirtyHtml" />
 </template>
 
 <script setup>
@@ -63,7 +63,7 @@ const dirtyHtml = `
 
 ## Profiles
 
-Define different sanitization configurations for specific use cases using [sanitize-html options](https://github.com/apostrophecms/sanitize-html#readme):
+Define different sanitization configurations using the [supported options](#sanitizer-options):
 
 ```ts
 export default defineNuxtConfig({
@@ -88,73 +88,127 @@ Pass the profile name as an argument to the directive:
 
 ```vue
 <template>
-  <div v-sanitize-html:headingsOnly="dirtyHtml" />
+  <div v-purrrify:headingsOnly="dirtyHtml" />
 </template>
 ```
 
-## Migrating from `@radya/nuxt-dompurify`
+## Configuration compatibility (opt-in)
 
-If you're switching from [`@radya/nuxt-dompurify`](https://github.com/radyakaze/nuxt-dompurify), follow these steps:
+Enable `compatibility: true` to accept uppercase configuration aliases alongside camelCase options. Existing camelCase profiles keep working, and camelCase takes precedence when both forms specify the same setting.
 
-### 1. Swap the dependency
+### Optional replacement for `@radya/nuxt-dompurify`
 
-```bash
-# Remove the old module
-bun remove @radya/nuxt-dompurify
+Purrrify can be used as an opt-in replacement for Radya’s `@radya/nuxt-dompurify` module while keeping the existing directive syntax and supported profile options. Use `purrrify` in your modules list instead of registering both modules, and enable compatibility in Nuxt config:
 
-# Install purrrify
-bun add purrrify
-```
-
-### 2. Update `nuxt.config.ts`
-
-Replace the module name and config key:
-
-```diff
+```ts
 export default defineNuxtConfig({
--  modules: ['@radya/nuxt-dompurify'],
-+  modules: ['purrrify'],
--  dompurify: {
-+  purrrify: {
+  modules: ['purrrify'],
+  purrrify: {
+    compatibility: true
+  },
+  dompurify: {
     profiles: {
-      // ...
+      headingsOnly: {
+        ALLOWED_TAGS: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
+        ALLOWED_ATTR: []
+      }
     }
   }
 })
 ```
 
-### 3. Update profile options
+Your existing template works unchanged, with no custom element props, extra attributes, or directive modifiers:
 
-Profile options now use [sanitize-html](https://github.com/apostrophecms/sanitize-html#readme) syntax instead of DOMPurify:
-
-| DOMPurify (old) | sanitize-html (new)                                            |
-| --------------- | -------------------------------------------------------------- |
-| `ALLOWED_TAGS`  | `allowedTags`                                                  |
-| `ALLOWED_ATTR`  | `allowedAttributes`                                            |
-| `FORBID_TAGS`   | _(use `allowedTags` to allow only specific tags)_              |
-| `FORBID_ATTR`   | _(use `allowedAttributes` to allow only specific attributes)_  |
-| `ADD_TAGS`      | `allowedTags: sanitizeHtml.defaults.allowedTags.concat([...])` |
-
-Example:
-
-```diff
-profiles: {
-  headingsOnly: {
--   ALLOWED_TAGS: ['h1', 'h2', 'h3'],
-+   allowedTags: ['h1', 'h2', 'h3'],
-  }
-}
+```vue
+<template>
+  <div v-sanitize-html:headingsOnly="dirtyHtml" />
+</template>
 ```
 
-For the full list of options, see the [sanitize-html documentation](https://github.com/apostrophecms/sanitize-html#readme).
+Purrrify provides native SSR support for this directive: HTML is sanitized during server rendering and on client updates using the same `parse5`-based engine. No browser DOM, `jsdom` setup, or client-only wrapper is required.
 
-### 4. No more SSR workarounds
+Compatibility mode reads `dompurify.profiles` as well as `purrrify.profiles`; a profile defined in `purrrify.profiles` takes precedence when names overlap. The directive alias itself remains available without compatibility mode; the opt-in enables uppercase options and the alternate config key. Supported aliases are listed below, and Purrrify’s safety cap still applies.
 
-Purrrify uses `sanitize-html` which works natively on both server and client. You can remove any `jsdom`-related workarounds or build configurations you had for SSR.
+### Mixing option styles
 
-## Acknowledgements
+```ts
+export default defineNuxtConfig({
+  modules: ['purrrify'],
+  purrrify: {
+    compatibility: true,
+    profiles: {
+      headings: { ALLOWED_TAGS: ['h1', 'h2'], ALLOWED_ATTR: [] },
+      links: { allowedTags: ['a'], allowedAttributes: ['href', 'title'] },
+      mixed: { ALLOWED_TAGS: ['p', 'strong'], allowedAttributes: { '*': ['class'] } }
+    }
+  }
+})
+```
 
-This module was inspired by [`@radya/nuxt-dompurify`](https://github.com/radyakaze/nuxt-dompurify) by [Pringgo Radianto (Radya)](https://github.com/radyakaze). The original module used DOMPurify with jsdom for SSR, which caused build issues in production. Purrrify is a complete rewrite using [sanitize-html](https://github.com/apostrophecms/sanitize-html), which works natively on both server and client without requiring a DOM implementation.
+```vue
+<template>
+  <div v-purrrify:headings="dirtyHtml" />
+</template>
+```
+
+Compatibility is configuration support, not a different sanitization engine. All profiles use `parse5` and Purrrify’s fixed safety rules. Unsupported options are rejected rather than silently ignored.
+
+| Uppercase alias | CamelCase option |
+| --- | --- |
+| `ALLOWED_TAGS` | `allowedTags` |
+| `ALLOWED_ATTR` | `allowedAttributes` (a flat list applies to all tags) |
+| `ADD_TAGS` | `additionalTags` |
+| `ADD_ATTR` | `additionalAttributes` |
+| `FORBID_TAGS` | `forbiddenTags` |
+| `FORBID_ATTR` | `forbiddenAttributes` |
+| `FORBID_CONTENTS` | `nonTextTags` |
+| `ALLOW_DATA_ATTR` | `allowDataAttributes` |
+| `ALLOW_ARIA_ATTR` | `allowAriaAttributes` |
+| `KEEP_CONTENT` | `keepContent` |
+
+Compatibility mode retains safe `data-*` and `aria-*` attributes unless disabled. For standalone calls, pass `compatibility: true` inside the options object. Without that switch, uppercase aliases are rejected.
+
+## Standalone sanitizer
+
+The ESM-only `purrrify/sanitizer` subpath exports `sanitizeHtml` (default and named), `defaults`, and the `SanitizerOptions` type. Only ESM imports are supported; there are no CJS entry points.
+
+```ts
+import sanitizeHtml, { defaults, type SanitizerOptions } from 'purrrify/sanitizer'
+// Alternatively: import { sanitizeHtml } from 'purrrify/sanitizer'
+
+const options: SanitizerOptions = {
+  allowedTags: [...defaults.allowedTags, 'img'],
+  allowedAttributes: { ...defaults.allowedAttributes, img: ['src', 'alt'] }
+}
+const cleanHtml = sanitizeHtml('<p>Hello</p><img src="https://example.com/cat.jpg">', options)
+```
+
+### Sanitizer options
+
+Profiles and standalone calls accept these camelCase options (readonly arrays are supported):
+
+| Option | Type / behavior |
+| --- | --- |
+| `allowedTags` | `string[]`; defaults include formatting and table tags, but **not `img`**. Images require opt-in, as above. |
+| `allowedAttributes` | `string[]` or `Record<string, string[]>`; exact attribute names or trailing `*` patterns (such as `data-*`), with a global `'*'` tag key. |
+| `allowedClasses` | `Record<string, string[]>`; class allowlists by tag (or `'*'`). The `class` attribute must also be allowed in `allowedAttributes`. |
+| `allowedSchemes` | `string[]`; can only restrict the safe schemes: `http`, `https`, `ftp`, `mailto`, `tel`. |
+| `allowedSchemesByTag` | `Record<string, string[]>`; overrides `allowedSchemes` for that tag, still bounded by the safe schemes. |
+| `allowProtocolRelative` | `boolean`; defaults to `true`. Set to `false` to reject protocol-relative URLs such as `//example.com`. |
+| `nonTextTags` | `string[]`; additional tags whose entire subtrees should be dropped. |
+| `additionalTags` / `additionalAttributes` | `string[]`; extend the chosen allowlists, within the safety cap. |
+| `forbiddenTags` / `forbiddenAttributes` | `string[]`; exclude entries even when allowed or added. |
+| `allowDataAttributes` / `allowAriaAttributes` | `boolean`; retain safe `data-*` / `aria-*` attributes without listing them individually. `false` removes them even if allowlisted. |
+| `keepContent` | `boolean`; defaults to `true`. Set to `false` to remove the contents of disallowed elements too. Dangerous subtrees are always removed. |
+| `compatibility` | `boolean`; defaults to `false`. Accept uppercase aliases in standalone calls or individual profiles. |
+
+Options cannot override the safety cap: scripts, CSS/`style`, SVG/MathML, embeds, custom elements, event attributes, `id`/`name`, and `srcset` cannot be enabled.
+
+### Safety and runtime scope
+
+- SSR and browser use the same `parse5` ESM parser. No native DOM is required, but the sanitizer is **not dependency-free**.
+- Use sanitized output only in normal HTML containers (for example, the directive’s `<div>`), not in script, style, textarea, or foreign-content insertion contexts such as SVG/MathML.
+- Output is a string, not `TrustedHTML`. Strict Trusted Types enforcement requires application-level integration.
 
 ## Contribution
 

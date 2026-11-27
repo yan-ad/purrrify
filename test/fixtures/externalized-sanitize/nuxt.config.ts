@@ -4,14 +4,12 @@ export default defineNuxtConfig({
   modules: [MyModule],
   nitro: {
     externals: {
-      external: ['sanitize-html']
+      external: ['parse5']
     }
   },
   vite: {
     optimizeDeps: {
-      rolldownOptions: {
-        external: ['sanitize-html']
-      }
+      exclude: ['parse5']
     }
   }
 })

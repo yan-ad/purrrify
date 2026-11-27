@@ -6,6 +6,10 @@
     <div id="xss-img" v-sanitize-html="xssImg" />
     <div id="xss-event" v-sanitize-html="xssEvent" />
     <div id="safe-html" v-sanitize-html="safeHtml" />
+    <div id="native-directive" v-purrrify="safeHtml" />
+    <div id="uppercase" v-purrrify:uppercase="mixedHtml" />
+    <div id="mixed" v-purrrify:mixed="mixedHtml" />
+    <div id="precedence" v-sanitize-html:precedence="mixedHtml" />
   </div>
 </template>
 

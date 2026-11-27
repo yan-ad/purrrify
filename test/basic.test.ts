@@ -7,6 +7,18 @@ describe('ssr', async () => {
     rootDir: fileURLToPath(new URL('./fixtures/basic', import.meta.url))
   })
 
+  it('supports native directives, uppercase options, alternate config, and camelCase precedence', async () => {
+    const html = await $fetch('/')
+    const content = (id: string) => html.match(new RegExp(`id="${id}"[^>]*>([\\s\\S]*?)<\\/div>`))?.[1]
+    expect(content('native-directive')).toBe('<p>This is <strong>safe</strong> HTML.</p>')
+    expect(content('uppercase')).toContain('<h1>Title</h1>')
+    expect(content('uppercase')).not.toContain('<p>')
+    for (const id of ['mixed', 'precedence']) {
+      expect(content(id)).toContain('<p>Paragraph</p>')
+      expect(content(id)).not.toContain('<h1>')
+    }
+  })
+
   it('sanitizes script tags', async () => {
     const html = await $fetch('/')
     expect(html).toContain('<p>Hello</p>')

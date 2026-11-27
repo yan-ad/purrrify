@@ -1,30 +1,25 @@
-import type { DirectiveBinding } from 'vue'
-import * as sanitizeHtmlModule from 'sanitize-html'
+import type { DirectiveBinding, ObjectDirective } from 'vue'
+import type { Profiles } from '../types'
+import { sanitizeHtml } from './sanitizer'
 import { defineNuxtPlugin } from '#app'
 import { useRuntimeConfig } from '#imports'
-
-const sanitizeHtml = (() => {
-  if (typeof sanitizeHtmlModule.default === 'function') {
-    return sanitizeHtmlModule.default
-  }
-
-  throw new TypeError('[purrrify] Failed to resolve sanitize-html export')
-})()
 
 export default defineNuxtPlugin(({ vueApp }) => {
   const {
     public: { purrrify }
   } = useRuntimeConfig()
+  const profiles: Profiles | undefined = purrrify?.profiles
 
   function sanitize(binding: DirectiveBinding) {
-    if (binding.arg && purrrify?.profiles?.[binding.arg]) {
-      return sanitizeHtml(binding.value, purrrify.profiles[binding.arg])
+    const compatibility = purrrify?.compatibility ?? false
+    if (binding.arg && profiles && Object.hasOwn(profiles, binding.arg)) {
+      return sanitizeHtml(binding.value, { compatibility, ...profiles[binding.arg] })
     }
 
-    return sanitizeHtml(binding.value)
+    return sanitizeHtml(binding.value, { compatibility })
   }
 
-  vueApp.directive('sanitize-html', {
+  const directive: ObjectDirective<HTMLElement, string> = {
     created(el, binding) {
       el.innerHTML = sanitize(binding)
     },
@@ -36,5 +31,8 @@ export default defineNuxtPlugin(({ vueApp }) => {
         innerHTML: sanitize(binding)
       }
     }
-  })
+  }
+  vueApp.directive('purrrify', directive)
+  // Keep existing templates working without coupling the parser to their name.
+  vueApp.directive('sanitize-html', directive)
 })

@@ -1,7 +1,7 @@
 {
   "name": "purrrify",
   "version": "2.0.2",
-  "description": "A Nuxt module that integrates sanitize-html for sanitizing HTML content and protecting against XSS attacks, with support for SSR and multiple profiles.",
+  "description": "An ESM-only Nuxt module with a built-in HTML sanitizer, SSR support, and typed sanitization profiles.",
   "repository": {
     "url": "git+https://github.com/yanuaraditia/purrrify.git"
   },
@@ -9,7 +9,7 @@
   "keywords": [
     "nuxt",
     "nuxt-module",
-    "sanitize-html",
+    "html-sanitizer",
     "xss",
     "sanitize",
     "security"
@@ -21,6 +21,10 @@
     ".": {
       "types": "./dist/types.d.mts",
       "import": "./dist/module.mjs"
+    },
+    "./sanitizer": {
+      "types": "./dist/runtime/sanitizer.d.ts",
+      "import": "./dist/runtime/sanitizer.js"
     }
   },
   "main": "./dist/module.mjs",
@@ -50,7 +54,7 @@
   },
   "dependencies": {
     "@nuxt/kit": "^4.4.2",
-    "sanitize-html": "^2.17.2"
+    "parse5": "^8"
   },
   "devDependencies": {
     "@nuxt/devtools": "^3.2.4",
@@ -59,7 +63,6 @@
     "@nuxt/schema": "^4.4.2",
     "@nuxt/test-utils": "^4.0.2",
     "@types/node": "^25.6.0",
-    "@types/sanitize-html": "^2.16.1",
     "changelogen": "^0.6.2",
     "eslint": "^10.2.0",
     "happy-dom": "^20.9.0",

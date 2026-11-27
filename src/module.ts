@@ -16,25 +16,16 @@ export default defineNuxtModule<ModuleOptions>({
   setup(options, nuxt) {
     const resolver = createResolver(import.meta.url)
 
-    if (options.profiles) {
-      nuxt.options.runtimeConfig.public.purrrify = {
-        profiles: options.profiles
+    const compatibility = options.compatibility ?? false
+    const existing = nuxt.options.runtimeConfig.public.purrrify
+    nuxt.options.runtimeConfig.public.purrrify = {
+      ...existing,
+      compatibility,
+      profiles: {
+        ...(compatibility ? nuxt.options.dompurify?.profiles : {}),
+        ...existing?.profiles,
+        ...options.profiles
       }
-    }
-
-    // Transpile for Vite SSR to avoid CJS interop issues.
-    nuxt.options.build.transpile ||= []
-    if (!nuxt.options.build.transpile.includes('sanitize-html')) {
-      nuxt.options.build.transpile.push('sanitize-html')
-    }
-
-    // Inline sanitize-html in Nitro's production server bundle. Externalizing
-    // it can leave its transitive dependencies (such as escape-string-regexp)
-    // out of .output, causing SSR requests to fail at runtime.
-    nuxt.options.nitro.externals ||= {}
-    nuxt.options.nitro.externals.inline ||= []
-    if (!nuxt.options.nitro.externals.inline.includes('sanitize-html')) {
-      nuxt.options.nitro.externals.inline.push('sanitize-html')
     }
 
     addTypeTemplate({
@@ -43,6 +34,7 @@ export default defineNuxtModule<ModuleOptions>({
         return `import type { ObjectDirective } from 'vue'
 declare module 'vue' {
   interface GlobalDirectives {
+    vPurrrify: ObjectDirective<HTMLElement, string>
     vSanitizeHtml: ObjectDirective<HTMLElement, string>
   }
 }

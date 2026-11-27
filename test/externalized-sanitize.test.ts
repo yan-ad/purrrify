@@ -7,7 +7,7 @@ describe('Nitro dependency bundling', async () => {
     rootDir: fileURLToPath(new URL('./fixtures/externalized-sanitize', import.meta.url))
   })
 
-  it('works when sanitize-html is configured as a Nitro external', async () => {
+  it('works when the ESM HTML parser is configured as a Nitro external', async () => {
     const html = await $fetch('/')
     expect(html).toContain('<p>Hello</p>')
     expect(html).not.toContain('alert(1)')
