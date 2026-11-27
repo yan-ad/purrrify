@@ -2,7 +2,7 @@ import type { DirectiveBinding, ObjectDirective } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 
 const config = vi.hoisted(() => ({
-  public: { purrrify: { compatibility: false, profiles: { plainText: { allowedTags: [] as string[] }, uppercase: { ALLOWED_TAGS: ['strong'] } } } }
+  public: { purrrify: { safeVHtml: false, compatibility: false, profiles: { plainText: { allowedTags: [] as string[] }, uppercase: { ALLOWED_TAGS: ['strong'] } } } }
 }))
 vi.mock('#app', () => ({ defineNuxtPlugin: (plugin: unknown) => plugin }))
 vi.mock('#imports', () => ({ useRuntimeConfig: () => config }))
@@ -26,6 +26,23 @@ function invoke(hook: unknown, ...args: unknown[]) {
 }
 
 describe('sanitization directive', () => {
+  it('only installs the safe v-html helper when enabled', () => {
+    const run = () => {
+      const vueApp = { directive: vi.fn(), config: { globalProperties: {} as Record<string, unknown> } }
+      ;(plugin as unknown as (app: unknown) => void)({ vueApp })
+      return vueApp.config.globalProperties
+    }
+    expect(run()).not.toHaveProperty('$purrrifyHtml')
+    config.public.purrrify.safeVHtml = true
+    try {
+      const globals = run()
+      expect(typeof globals.$purrrifyHtml).toBe('function')
+      expect(invoke(globals.$purrrifyHtml, '<p>Hello</p><script>bad()</script>', 'plainText')).toBe('Hello')
+    } finally {
+      config.public.purrrify.safeVHtml = false
+    }
+  })
+
   it('applies the module compatibility switch to client and SSR profiles', () => {
     config.public.purrrify.compatibility = true
     try {

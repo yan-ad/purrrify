@@ -10,6 +10,11 @@
     <div id="uppercase" v-purrrify:uppercase="mixedHtml" />
     <div id="mixed" v-purrrify:mixed="mixedHtml" />
     <div id="precedence" v-sanitize-html:precedence="mixedHtml" />
+    <!-- eslint-disable vue/no-v-html -->
+    <div id="safe-v-html" purrrify v-html="dirtyHtml" />
+    <div id="profile-v-html" purrrify-profile="headingsOnly" v-html="mixedHtml" />
+    <div id="bound-v-html" :purrrify-profile="'plainText'" v-html="mixedHtml" />
+    <div id="original-v-html" v-html="'<em class=original>Trusted</em>'" />
   </div>
 </template>
 

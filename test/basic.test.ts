@@ -7,6 +7,15 @@ describe('ssr', async () => {
     rootDir: fileURLToPath(new URL('./fixtures/basic', import.meta.url))
   })
 
+  it('sanitizes selected v-html and consumes controls while leaving unmarked v-html unchanged', async () => {
+    const html = await $fetch('/')
+    expect(html).toContain('id="safe-v-html"><p>Hello</p></div>')
+    expect(html).toContain('id="profile-v-html"><h1>Title</h1>Paragraph<h3>Subtitle</h3>Block</div>')
+    expect(html).toContain('id="bound-v-html">TitleParagraphSubtitleBlock</div>')
+    expect(html).toContain('id="original-v-html"><em class=original>Trusted</em></div>')
+    expect(html).not.toMatch(/<div[^>]*\s(?:purrrify|purrrify-profile)[\s=>]/)
+  })
+
   it('supports native directives, uppercase options, alternate config, and camelCase precedence', async () => {
     const html = await $fetch('/')
     const content = (id: string) => html.match(new RegExp(`id="${id}"[^>]*>([\\s\\S]*?)<\\/div>`))?.[1]

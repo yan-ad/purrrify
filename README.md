@@ -92,6 +92,80 @@ Pass the profile name as an argument to the directive:
 </template>
 ```
 
+## Safe `v-html` (opt-in)
+
+Purrrify can sanitize Vue’s built-in `v-html` before HTML reaches the DOM or SSR response. This feature is **disabled by default** and does not change existing directives.
+
+### Per-element mode
+
+Enable the compiler integration in Nuxt config:
+
+```ts
+export default defineNuxtConfig({
+  modules: ['purrrify'],
+  purrrify: {
+    safeVHtml: true,
+    profiles: {
+      headingsOnly: { allowedTags: ['h1', 'h2', 'h3'] }
+    }
+  }
+})
+```
+
+```vue
+<template>
+  <!-- Opt in with the default sanitizer -->
+  <div v-html="dirtyHtml" purrrify />
+
+  <!-- Selecting a profile also opts this element in -->
+  <div v-html="dirtyHtml" purrrify-profile="headingsOnly" />
+
+  <!-- Bound controls and profile changes are reactive -->
+  <div v-html="dirtyHtml" :purrrify="enabled" :purrrify-profile="selectedProfile" />
+
+  <!-- Unmarked v-html retains normal Vue behavior; use only trusted HTML -->
+  <div v-html="trustedHtml" />
+</template>
+```
+
+`safeVHtml: true` is shorthand for `safeVHtml: { mode: 'opt-in' }`. The `purrrify` and `purrrify-profile` controls are consumed by the compiler on selected HTML elements; they do not become rendered attributes or component props. Normal attributes such as `class`, `id`, and ARIA attributes on the containing element are unchanged.
+
+### All-elements mode
+
+```ts
+export default defineNuxtConfig({
+  modules: ['purrrify'],
+  purrrify: {
+    safeVHtml: { mode: 'all', profile: 'article' },
+    profiles: {
+      article: { allowedTags: ['p', 'strong', 'em', 'a'] },
+      headingsOnly: { allowedTags: ['h1', 'h2', 'h3'] }
+    }
+  }
+})
+```
+
+```vue
+<template>
+  <!-- Automatically sanitized with the configured default profile -->
+  <div v-html="dirtyHtml" />
+
+  <!-- Override the default profile -->
+  <div v-html="dirtyHtml" purrrify-profile="headingsOnly" />
+
+  <!-- Explicit bypass: trusted HTML only -->
+  <div v-html="trustedHtml" :purrrify="false" />
+</template>
+```
+
+- Omit `profile` to use the default sanitizer. Unknown profile names also use the default sanitizer.
+- Only the boolean `false` bypasses sanitization. Literal `purrrify="false"` is a string and does **not** bypass it.
+- Both modes preserve reactive updates and use identical sanitization for SSR and client rendering. HTML is sanitized before insertion, not after mounting.
+- This integration covers templates processed by Nuxt’s Vue compiler. It does not intercept render-function `innerHTML`, third-party precompiled components, or direct DOM assignments.
+- On protected elements, use explicit bindings such as `:class="classes"`. Object `v-bind="attrs"`, computed `v-bind:[key]`, and additional `innerHTML`/`textContent` bindings are rejected because they could overwrite sanitized content or produce different SSR/client output.
+- Use normal HTML containers. Selected SVG/MathML and raw-text targets such as `script`, `style`, or `textarea` are rejected at compile time. Component props are not intercepted.
+- Controls require this feature to be enabled. When disabled, Vue handles `v-html` and attributes normally. Changing the module option requires restarting the dev server or rebuilding.
+
 ## Configuration compatibility (opt-in)
 
 Enable `compatibility: true` to accept uppercase configuration aliases alongside camelCase options. Existing camelCase profiles keep working, and camelCase takes precedence when both forms specify the same setting.

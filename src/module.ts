@@ -5,6 +5,7 @@ import {
   createResolver
 } from '@nuxt/kit'
 import type { ModuleOptions } from './types'
+import { createSafeVHtmlTransform } from './v-html'
 
 export * from './types'
 
@@ -17,10 +18,18 @@ export default defineNuxtModule<ModuleOptions>({
     const resolver = createResolver(import.meta.url)
 
     const compatibility = options.compatibility ?? false
+    const safeVHtml = options.safeVHtml ?? false
+    if (safeVHtml) {
+      nuxt.options.vue.compilerOptions.nodeTransforms ||= []
+      nuxt.options.vue.compilerOptions.nodeTransforms.push(createSafeVHtmlTransform(
+        safeVHtml === true ? {} : safeVHtml
+      ))
+    }
     const existing = nuxt.options.runtimeConfig.public.purrrify
     nuxt.options.runtimeConfig.public.purrrify = {
       ...existing,
       compatibility,
+      ...(safeVHtml ? { safeVHtml: true } : {}),
       profiles: {
         ...(compatibility ? nuxt.options.dompurify?.profiles : {}),
         ...existing?.profiles,

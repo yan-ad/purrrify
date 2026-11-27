@@ -1,6 +1,7 @@
 import type { DirectiveBinding, ObjectDirective } from 'vue'
 import type { Profiles } from '../types'
 import { sanitizeHtml } from './sanitizer'
+import { createSafeHtmlRenderer } from './safe-v-html'
 import { defineNuxtPlugin } from '#app'
 import { useRuntimeConfig } from '#imports'
 
@@ -9,6 +10,9 @@ export default defineNuxtPlugin(({ vueApp }) => {
     public: { purrrify }
   } = useRuntimeConfig()
   const profiles: Profiles | undefined = purrrify?.profiles
+  if (purrrify?.safeVHtml) {
+    vueApp.config.globalProperties.$purrrifyHtml = createSafeHtmlRenderer(profiles, purrrify.compatibility)
+  }
 
   function sanitize(binding: DirectiveBinding) {
     const compatibility = purrrify?.compatibility ?? false

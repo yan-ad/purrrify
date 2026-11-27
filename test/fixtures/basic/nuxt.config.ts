@@ -9,6 +9,7 @@ export default defineNuxtConfig({
     }
   },
   purrrify: {
+    safeVHtml: true,
     compatibility: true,
     profiles: {
       headingsOnly: {

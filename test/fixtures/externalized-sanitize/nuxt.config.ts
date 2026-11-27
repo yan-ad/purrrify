@@ -11,5 +11,9 @@ export default defineNuxtConfig({
     optimizeDeps: {
       exclude: ['parse5']
     }
-  }
+  },
+  purrrify: {
+    safeVHtml: { mode: 'all', profile: 'plain' },
+    profiles: { plain: { allowedTags: [] }, paragraphs: { allowedTags: ['p'] } }
+  },
 })
